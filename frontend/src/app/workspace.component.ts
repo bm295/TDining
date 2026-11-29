@@ -8,13 +8,16 @@ import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/r
 import { ApiService } from './api.service';
 import { DailyReport, InventoryItem, MenuItem, Order, Reservation, Table } from './models';
 
-@Component({ selector: 'td-workspace', standalone: true, imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, RouterLinkActive, CurrencyPipe, DatePipe, DecimalPipe], templateUrl: './workspace.component.html' })
+@Component({ selector: 'td-workspace', standalone: true, providers: [RealtimeService], imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, RouterLinkActive, CurrencyPipe, DatePipe, DecimalPipe], templateUrl: './workspace.component.html' })
 export class WorkspaceComponent implements OnInit {
   private readonly api = inject(ApiService); private readonly fb = inject(FormBuilder); private readonly route = inject(ActivatedRoute); private readonly router = inject(Router);
   private readonly realtime = inject(RealtimeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly refresh = new Subject<void>();
-  readonly nav = [{id:'dashboard',label:'Overview',icon:'▦'},{id:'orders',label:'Orders',icon:'▤'},{id:'tables',label:'Floor & tables',icon:'▦'},{id:'menu',label:'Menu',icon:'◉'},{id:'reservations',label:'Reservations',icon:'▣'},{id:'inventory',label:'Inventory',icon:'▧'},{id:'reports',label:'Reports',icon:'⌁'}];
+  readonly nav = [{id:'dashboard',label:'Overview',icon:'▦'},{id:'orders',label:'Orders',icon:'▤'},{id:'tables',label:'Floor & tables',icon:'▦'},{id:'menu',label:'Menu',icon:'◉'},{id:'reservations',label:'Reservations',icon:'▣'},{id:'inventory',label:'Inventory',icon:'▧'},{id:'reports',label:'Reports',icon:'⌁'}].filter(item => item.id !== 'reports' || this.canViewReports);
+  get canViewReports(): boolean { return ['Admin', 'Manager'].includes(this.api.session?.role ?? ''); }
+  get canTakePayment(): boolean { return ['Admin', 'Manager', 'Cashier'].includes(this.api.session?.role ?? ''); }
+  get currentUsername(): string { return this.api.session?.username ?? ''; }
   view = 'dashboard'; tables: Table[]=[]; menu: MenuItem[]=[]; inventory: InventoryItem[]=[]; orders: Order[]=[]; reservations: Reservation[]=[]; report?: DailyReport;
   private reportDate = this.api.today();
   loading=true; error=''; toastMessage=''; search=''; category='All items'; selectedOrder?: Order; modal: 'order'|'reservation'|'payment'|null=null; mobileNav=false;
@@ -29,7 +32,7 @@ export class WorkspaceComponent implements OnInit {
   get filteredMenu(): MenuItem[] { return this.menu.filter(m=>(this.category==='All items'||m.category===this.category)&&m.name.toLowerCase().includes(this.search.toLowerCase())); }
   get filteredOrders(): Order[] { return this.orders.filter(o=>`${o.customerName} ${o.tableCode} ${o.status} ${o.id}`.toLowerCase().includes(this.search.toLowerCase())); }
   get filteredReservations(): Reservation[] { return [...this.reservations].sort((a,b)=>a.bookingTimeUtc.localeCompare(b.bookingTimeUtc)).filter(r=>`${r.customerName} ${r.phoneNumber}`.toLowerCase().includes(this.search.toLowerCase())); }
-  get pageTitle(): string { return ({dashboard:'Good morning, Minh',orders:'Orders',tables:'Floor & tables',menu:'The menu',reservations:'Reservations',inventory:'Inventory',reports:'Daily report'} as Record<string,string>)[this.view]||'Overview'; }
+  get pageTitle(): string { return ({dashboard:`Welcome, ${this.currentUsername}`,orders:'Orders',tables:'Floor & tables',menu:'The menu',reservations:'Reservations',inventory:'Inventory',reports:'Daily report'} as Record<string,string>)[this.view]||'Overview'; }
   get currentNavLabel(): string { return this.nav.find(item=>item.id===this.view)?.label||'Overview'; }
   get pageSubtitle(): string { return ({dashboard:`Here's what's happening at your restaurant today, ${new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date())}.`,orders:'Create, track, and close guest orders.',tables:'A clear view of every seat in your dining room.',menu:'Your dishes and drinks, all in one place.',reservations:'A warm welcome starts before guests arrive.',inventory:'Keep an eye on the ingredients that keep service moving.',reports:'A snapshot of your restaurant’s performance.'} as Record<string,string>)[this.view]||''; }
   ngOnInit(): void {
@@ -49,7 +52,7 @@ export class WorkspaceComponent implements OnInit {
     ).subscribe(data => {
       if (!data) return;
       this.tables=data.tables; this.menu=data.menu; this.inventory=data.inventory;
-      this.orders=data.orders; this.reservations=data.reservations; this.report=data.report;
+      this.orders=data.orders; this.reservations=data.reservations; this.report=data.report ?? undefined;
       if (this.selectedOrder) this.selectedOrder=this.orders.find(o=>o.id===this.selectedOrder!.id);
       this.error=''; this.loading=false;
     });

@@ -13,17 +13,16 @@ T Dining is **not ready to market yet**. The repository has a useful backend pro
 
 ## Market readiness gaps
 
-- No automated test project is present.
-- No authentication, authorization, or role-based staff access is implemented.
-- No frontend or operator-facing UI is present.
+- Automated tests exist, but broader operational and production coverage is still needed.
+- Authentication and role-based access exist; account recovery, administration, and production hardening remain incomplete.
+- The Angular operator UI exists but does not yet cover every restaurant operation.
 - No production deployment files are present.
 - No database migration workflow is present.
-- Minimal API endpoints do not publish OpenAPI/Swagger documentation.
-- Input validation is mostly domain-exception based and not consistently represented as request validation errors.
-- Restaurant operations are incomplete: menu CRUD, reservation cancellation, order served/cancelled status updates, refunds, staff management, shift management, receipts, audit logs, and configurable restaurant settings are missing.
+- Request validation covers order creation, payments, and reservations; other inputs still rely on binding or domain rules.
+- Restaurant operations still lack payment-provider integration, comprehensive audit coverage, and configurable restaurant settings.
 - Current payment processing records payments but does not integrate with a payment provider or receipt printer.
 - Inventory deduction happens during payment rather than kitchen preparation/serving, which may not match real stock-control workflows.
-- No security/privacy controls are documented for customer names and phone numbers.
+- Customer-data retention and deletion are documented but not automated.
 - No monitoring, structured logs, health checks, backup/restore process, or support runbook is present.
 
 ## Phase 1 — Build confidence with tests
@@ -49,69 +48,69 @@ T Dining is **not ready to market yet**. The repository has a useful backend pro
 
 ## Phase 2 — Add production-ready validation and API contracts
 
-- [ ] Create class `ValidationException` in `src/TDining.Api/Application/Common/ValidationException.cs`.
-- [ ] Create class `CreateOrderCommandValidator` in `src/TDining.Api/Application/Validation/CreateOrderCommandValidator.cs`.
-- [ ] Add validation rule: `TableCode` is required and max length 20.
-- [ ] Add validation rule: `CustomerName` is required and max length 200.
-- [ ] Add validation rule: order must contain at least one item.
-- [ ] Add validation rule: every order line quantity must be greater than zero.
-- [ ] Create class `ProcessPaymentCommandValidator` in `src/TDining.Api/Application/Validation/ProcessPaymentCommandValidator.cs`.
-- [ ] Add validation rule: payment amount must be greater than zero.
-- [ ] Create class `CreateReservationCommandValidator` in `src/TDining.Api/Application/Validation/CreateReservationCommandValidator.cs`.
-- [ ] Add validation rule: reservation customer name is required and max length 200.
-- [ ] Add validation rule: phone number is required and max length 50.
-- [ ] Add validation rule: guest count must be between 1 and 70.
-- [ ] Add validation rule: booking time must be in the future.
-- [ ] Update `Program.cs` to return RFC 7807 Problem Details for validation failures.
-- [ ] Add Swagger/OpenAPI services in `Program.cs`.
-- [ ] Add endpoint summaries, descriptions, request examples, and response examples for all public endpoints.
-- [ ] Create `docs/api-contract.md` documenting every endpoint, request body, response body, and error response.
+- [x] Create class `ValidationException` in `src/TDining.Api/Application/Common/ValidationException.cs`.
+- [x] Create class `CreateOrderCommandValidator` in `src/TDining.Api/Application/Validation/CreateOrderCommandValidator.cs`.
+- [x] Add validation rule: `TableCode` is required and max length 20.
+- [x] Add validation rule: `CustomerName` is required and max length 200.
+- [x] Add validation rule: order must contain at least one item.
+- [x] Add validation rule: every order line quantity must be greater than zero.
+- [x] Create class `ProcessPaymentCommandValidator` in `src/TDining.Api/Application/Validation/ProcessPaymentCommandValidator.cs`.
+- [x] Add validation rule: payment amount must be greater than zero.
+- [x] Create class `CreateReservationCommandValidator` in `src/TDining.Api/Application/Validation/CreateReservationCommandValidator.cs`.
+- [x] Add validation rule: reservation customer name is required and max length 200.
+- [x] Add validation rule: phone number is required and max length 50.
+- [x] Add validation rule: guest count must be between 1 and 70.
+- [x] Add validation rule: booking time must be in the future.
+- [x] Update `Program.cs` to return RFC 7807 Problem Details for validation failures.
+- [x] Add Swagger/OpenAPI services in `Program.cs`.
+- [x] Add endpoint summaries, descriptions, request examples, and response examples for all public endpoints.
+- [x] Create `docs/api-contract.md` documenting every endpoint, request body, response body, and error response.
 
 ## Phase 3 — Complete restaurant operations
 
-- [ ] Create interface `IMenuUseCases` in `src/TDining.Api/Application/Ports/In/IMenuUseCases.cs`.
-- [ ] Create class `MenuUseCases` in `src/TDining.Api/Application/UseCases/MenuUseCases.cs`.
-- [ ] Add command record `CreateMenuItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
-- [ ] Add command record `UpdateMenuItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
-- [ ] Add endpoint `POST /menu` to create a menu item.
-- [ ] Add endpoint `PUT /menu/{menuItemId}` to update menu item details.
-- [ ] Add endpoint `PATCH /menu/{menuItemId}/availability` to enable or disable a menu item.
-- [ ] Create interface `IInventoryUseCases` in `src/TDining.Api/Application/Ports/In/IInventoryUseCases.cs`.
-- [ ] Create class `InventoryUseCases` in `src/TDining.Api/Application/UseCases/InventoryUseCases.cs`.
-- [ ] Add command record `CreateInventoryItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
-- [ ] Add command record `AdjustInventoryCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
-- [ ] Add endpoint `POST /inventory` to create an inventory item.
-- [ ] Add endpoint `POST /inventory/{inventoryItemId}/adjustments` to increase or decrease inventory with a reason.
-- [ ] Create entity `InventoryAdjustment` in `src/TDining.Api/Domain/Entities/InventoryAdjustment.cs`.
-- [ ] Create endpoint `POST /orders/{orderId}/served` to mark an order as served.
-- [ ] Create endpoint `POST /orders/{orderId}/cancel` to cancel an order.
-- [ ] Create endpoint `POST /orders/{orderId}/refunds` to record a refund.
-- [ ] Create endpoint `POST /reservations/{reservationId}/cancel` to cancel a reservation.
-- [ ] Create endpoint `POST /reservations/{reservationId}/seat` to convert a reservation into an occupied table/order.
-- [ ] Create entity `StaffMember` in `src/TDining.Api/Domain/Entities/StaffMember.cs`.
-- [ ] Create entity `StaffShift` in `src/TDining.Api/Domain/Entities/StaffShift.cs`.
-- [ ] Create interface `IStaffUseCases` in `src/TDining.Api/Application/Ports/In/IStaffUseCases.cs`.
-- [ ] Create class `StaffUseCases` in `src/TDining.Api/Application/UseCases/StaffUseCases.cs`.
-- [ ] Add endpoints for staff creation, staff listing, shift clock-in, and shift clock-out.
-- [ ] Create entity `Receipt` in `src/TDining.Api/Domain/Entities/Receipt.cs`.
-- [ ] Create class `ReceiptUseCases` in `src/TDining.Api/Application/UseCases/ReceiptUseCases.cs`.
-- [ ] Add endpoint `GET /orders/{orderId}/receipt` to return printable receipt data.
+- [x] Create interface `IMenuUseCases` in `src/TDining.Api/Application/Ports/In/IMenuUseCases.cs`.
+- [x] Create class `MenuUseCases` in `src/TDining.Api/Application/UseCases/MenuUseCases.cs`.
+- [x] Add command record `CreateMenuItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
+- [x] Add command record `UpdateMenuItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
+- [x] Add endpoint `POST /menu` to create a menu item.
+- [x] Add endpoint `PUT /menu/{menuItemId}` to update menu item details.
+- [x] Add endpoint `PATCH /menu/{menuItemId}/availability` to enable or disable a menu item.
+- [x] Create interface `IInventoryUseCases` in `src/TDining.Api/Application/Ports/In/IInventoryUseCases.cs`.
+- [x] Create class `InventoryUseCases` in `src/TDining.Api/Application/UseCases/InventoryUseCases.cs`.
+- [x] Add command record `CreateInventoryItemCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
+- [x] Add command record `AdjustInventoryCommand` in `src/TDining.Api/Application/DTOs/Contracts.cs`.
+- [x] Add endpoint `POST /inventory` to create an inventory item.
+- [x] Add endpoint `POST /inventory/{inventoryItemId}/adjustments` to increase or decrease inventory with a reason.
+- [x] Create entity `InventoryAdjustment` in `src/TDining.Api/Domain/Entities/InventoryAdjustment.cs`.
+- [x] Create endpoint `POST /orders/{orderId}/served` to mark an order as served.
+- [x] Create endpoint `POST /orders/{orderId}/cancel` to cancel an order.
+- [x] Create endpoint `POST /orders/{orderId}/refunds` to record a refund.
+- [x] Create endpoint `POST /reservations/{reservationId}/cancel` to cancel a reservation.
+- [x] Create endpoint `POST /reservations/{reservationId}/seat` to convert a reservation into an occupied table/order.
+- [x] Create entity `StaffMember` in `src/TDining.Api/Domain/Entities/StaffMember.cs`.
+- [x] Create entity `StaffShift` in `src/TDining.Api/Domain/Entities/StaffShift.cs`.
+- [x] Create interface `IStaffUseCases` in `src/TDining.Api/Application/Ports/In/IStaffUseCases.cs`.
+- [x] Create class `StaffUseCases` in `src/TDining.Api/Application/UseCases/StaffUseCases.cs`.
+- [x] Add endpoints for staff creation, staff listing, shift clock-in, and shift clock-out.
+- [x] Create entity `Receipt` in `src/TDining.Api/Domain/Entities/Receipt.cs`.
+- [x] Create class `ReceiptUseCases` in `src/TDining.Api/Application/UseCases/ReceiptUseCases.cs`.
+- [x] Add endpoint `GET /orders/{orderId}/receipt` to return printable receipt data.
 
 ## Phase 4 — Security and privacy
 
-- [ ] Add ASP.NET Core authentication to `Program.cs`.
-- [ ] Create class `CurrentUser` in `src/TDining.Api/Application/Security/CurrentUser.cs`.
-- [ ] Create enum `StaffRole` in `src/TDining.Api/Domain/Entities/StaffRole.cs` with values `Admin`, `Manager`, `Cashier`, `Server`, and `Kitchen`.
-- [ ] Add authorization policy `CanManageMenu` for managers and admins.
-- [ ] Add authorization policy `CanTakePayment` for cashiers, managers, and admins.
-- [ ] Add authorization policy `CanViewReports` for managers and admins.
-- [ ] Protect all write endpoints with authorization.
-- [ ] Protect customer phone numbers from unauthorized roles in reservation responses.
-- [ ] Create migration or script to add staff login tables.
-- [ ] Add password hashing or external identity-provider integration.
-- [ ] Add audit entity `AuditLogEntry` in `src/TDining.Api/Domain/Entities/AuditLogEntry.cs`.
-- [ ] Record audit logs for menu changes, inventory adjustments, payments, refunds, and reservation changes.
-- [ ] Create `docs/security-and-privacy.md` covering customer data handling and retention.
+- [x] Add ASP.NET Core authentication to `Program.cs`.
+- [x] Create class `CurrentUser` in `src/TDining.Api/Application/Security/CurrentUser.cs`.
+- [x] Create enum `StaffRole` in `src/TDining.Api/Domain/Entities/StaffRole.cs` with values `Admin`, `Manager`, `Cashier`, `Server`, and `Kitchen`.
+- [x] Add authorization policy `CanManageMenu` for managers and admins.
+- [x] Add authorization policy `CanTakePayment` for cashiers, managers, and admins.
+- [x] Add authorization policy `CanViewReports` for managers and admins.
+- [x] Protect all write endpoints with authorization.
+- [x] Protect customer phone numbers from unauthorized roles in reservation responses.
+- [x] Create migration or script to add staff login tables.
+- [x] Add password hashing or external identity-provider integration.
+- [x] Add audit entity `AuditLogEntry` in `src/TDining.Api/Domain/Entities/AuditLogEntry.cs`.
+- [x] Record audit logs for menu changes, inventory adjustments, payments, refunds, and reservation changes.
+- [x] Create `docs/security-and-privacy.md` covering customer data handling and retention.
 
 ## Phase 5 — Database, deployment, and operations
 

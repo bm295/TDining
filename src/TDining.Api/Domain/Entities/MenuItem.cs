@@ -24,4 +24,12 @@ public sealed class MenuItem
     public Dictionary<Guid, int> Recipe { get; private set; } = [];
 
     public void SetAvailability(bool isAvailable) => IsAvailable = isAvailable;
+
+    public void Update(string name, string category, decimal priceVnd, Dictionary<Guid, int> recipe)
+    {
+        Name = name;
+        Category = category;
+        PriceVnd = priceVnd;
+        Recipe = recipe;
+    }
 }

@@ -10,11 +10,11 @@ public sealed class ReportingUseCasesTests
     public async Task GetDailyReportAsync_ReturnsSalesAndOrderCountsForDate()
     {
         var reportDate = new DateOnly(2026, 7, 1);
-        var closedOrder = CreateOrder(new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc), 95_000m);
+        var closedOrder = CreateOrder(new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), 95_000m);
         closedOrder.ApplyPayment(95_000m);
         closedOrder.Close();
-        var activeOrder = CreateOrder(new DateTime(2026, 7, 1, 19, 0, 0, DateTimeKind.Utc), 70_000m);
-        var otherDayOrder = CreateOrder(new DateTime(2026, 7, 2, 12, 0, 0, DateTimeKind.Utc), 45_000m);
+        var activeOrder = CreateOrder(new DateTime(2026, 7, 1, 19, 0, 0, DateTimeKind.Local).ToUniversalTime(), 70_000m);
+        var otherDayOrder = CreateOrder(new DateTime(2026, 7, 2, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), 45_000m);
         var useCases = new ReportingUseCases(new InMemoryOrderRepository(closedOrder, activeOrder, otherDayOrder));
 
         var result = await useCases.GetDailyReportAsync(reportDate, CancellationToken.None);

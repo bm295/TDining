@@ -10,7 +10,7 @@ public sealed class ReservationUseCasesTests
     [Fact]
     public async Task CreateReservationAsync_WhenCapacityExceeded_ReturnsValidationFailure()
     {
-        var bookingTimeUtc = new DateTime(2026, 7, 1, 19, 0, 0, DateTimeKind.Utc);
+        var bookingTimeUtc = DateTime.UtcNow.Date.AddDays(30).AddHours(19);
         var existingReservation = new Reservation(
             Guid.NewGuid(),
             "Linh",
@@ -41,7 +41,7 @@ public sealed class ReservationUseCasesTests
         var useCases = CreateUseCases(reservationRepository, unitOfWork);
 
         var result = await useCases.CreateReservationAsync(
-            new CreateReservationCommand("  Linh Nguyen  ", "  0900000000  ", 4, new DateTime(2026, 7, 1, 19, 0, 0, DateTimeKind.Utc), "  Window seat  "),
+            new CreateReservationCommand("  Linh Nguyen  ", "  0900000000  ", 4, DateTime.UtcNow.AddDays(30), "  Window seat  "),
             CancellationToken.None);
 
         Assert.Equal("Linh Nguyen", result.CustomerName);

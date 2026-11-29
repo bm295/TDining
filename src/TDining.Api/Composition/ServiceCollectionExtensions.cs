@@ -18,6 +18,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IReservationUseCases, ReservationUseCases>();
         services.AddScoped<IReportingUseCases, ReportingUseCases>();
         services.AddScoped<IRestaurantOperationsUseCases, RestaurantOperationsUseCases>();
+        services.AddScoped<IMenuUseCases, MenuUseCases>();
+        services.AddScoped<IInventoryUseCases, InventoryUseCases>();
+        services.AddScoped<IStaffUseCases, StaffUseCases>();
+        services.AddScoped<RestaurantWorkflowUseCases>();
+        services.AddScoped<ReceiptUseCases>();
 
         return services;
     }
@@ -34,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddScoped<IReservationRepository, EfReservationRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<IRestaurantManagementRepository, EfRestaurantManagementRepository>();
         services.AddSingleton<IIntegrationEventPublisher, LoggingIntegrationEventPublisher>();
         services.AddHostedService<OutboxProcessor>();
 

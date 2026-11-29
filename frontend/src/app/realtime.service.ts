@@ -8,7 +8,7 @@ export class RealtimeService {
   private readonly changed = new Subject<void>();
   readonly changes$ = this.changed.asObservable();
   private readonly connection = new HubConnectionBuilder()
-    .withUrl('/hubs/restaurant')
+    .withUrl('/hubs/restaurant', { headers: { 'X-TDining-Request': '1' } })
     .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 5000 })
     .configureLogging(LogLevel.Warning)
     .build();

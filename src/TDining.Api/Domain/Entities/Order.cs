@@ -19,12 +19,13 @@ public sealed class Order
     {
     }
 
-    public Order(Guid id, string tableCode, string customerName, DateTime createdAtUtc)
+    public Order(Guid id, string tableCode, string customerName, DateTime createdAtUtc, Guid? reservationId = null)
     {
         Id = id;
         TableCode = tableCode;
         CustomerName = customerName;
         CreatedAtUtc = createdAtUtc;
+        ReservationId = reservationId;
     }
 
     public Guid Id { get; private set; }
@@ -34,6 +35,8 @@ public sealed class Order
     public OrderStatus Status { get; private set; } = OrderStatus.New;
     public List<OrderLine> Lines { get; private set; } = [];
     public decimal PaidAmountVnd { get; private set; }
+    public decimal RefundedAmountVnd { get; private set; }
+    public Guid? ReservationId { get; private set; }
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
     public decimal TotalAmountVnd => Lines.Sum(l => l.LineTotalVnd);
@@ -43,6 +46,7 @@ public sealed class Order
     {
         if (quantity <= 0) throw new InvalidOperationException("Quantity must be greater than zero.");
         if (Status is OrderStatus.Closed or OrderStatus.Cancelled) throw new InvalidOperationException("Cannot modify a closed/cancelled order.");
+        if (PaidAmountVnd > 0) throw new InvalidOperationException("Cannot modify an order after payment has started.");
 
         var existing = Lines.FirstOrDefault(l => l.MenuItemId == menuItemId);
         if (existing is null)
@@ -58,6 +62,7 @@ public sealed class Order
     {
         if (quantity <= 0) throw new InvalidOperationException("Quantity must be greater than zero.");
         if (Status is OrderStatus.Closed or OrderStatus.Cancelled) throw new InvalidOperationException("Cannot modify a closed/cancelled order.");
+        if (PaidAmountVnd > 0) throw new InvalidOperationException("Cannot modify an order after payment has started.");
 
         var line = Lines.FirstOrDefault(l => l.MenuItemId == menuItemId)
             ?? throw new InvalidOperationException("Menu item is not in this order.");
@@ -84,15 +89,37 @@ public sealed class Order
 
     public void ApplyPayment(decimal amountVnd)
     {
+        ValidatePayment(amountVnd);
+        PaidAmountVnd += amountVnd;
+    }
+
+    public void ValidatePayment(decimal amountVnd)
+    {
         if (amountVnd <= 0) throw new InvalidOperationException("Payment amount must be greater than zero.");
         if (Status is OrderStatus.Closed or OrderStatus.Cancelled) throw new InvalidOperationException("Cannot pay closed/cancelled order.");
-        PaidAmountVnd += amountVnd;
+        if (Lines.Count == 0 || amountVnd > TotalAmountVnd - PaidAmountVnd) throw new InvalidOperationException("Payment cannot exceed the remaining balance.");
     }
 
     public void Close()
     {
         if (!IsFullyPaid) throw new InvalidOperationException("Order cannot be closed before full payment.");
+        if (Status is OrderStatus.Closed or OrderStatus.Cancelled) throw new InvalidOperationException("Cannot close a closed/cancelled order.");
+        if (Lines.Count == 0) throw new InvalidOperationException("Cannot close an empty order.");
         Status = OrderStatus.Closed;
+    }
+
+    public void Cancel()
+    {
+        if (Status is OrderStatus.Closed or OrderStatus.Cancelled) throw new InvalidOperationException("Cannot cancel a closed/cancelled order.");
+        if (PaidAmountVnd > 0) throw new InvalidOperationException("Cannot cancel an order after payment has started.");
+        Status = OrderStatus.Cancelled;
+    }
+
+    public void ApplyRefund(decimal amount)
+    {
+        if (Status != OrderStatus.Closed) throw new InvalidOperationException("Only closed orders can be refunded.");
+        if (amount <= 0 || amount > PaidAmountVnd - RefundedAmountVnd) throw new InvalidOperationException("Refund must be positive and cannot exceed the refundable balance.");
+        RefundedAmountVnd += amount;
     }
 
     public void RecordCreatedEvent()

@@ -25,4 +25,11 @@ public sealed class InventoryItem
         if (Quantity < amount) throw new InvalidOperationException($"Insufficient inventory for {Name}.");
         Quantity -= amount;
     }
+
+    public void Adjust(decimal amount)
+    {
+        if (amount == 0) throw new InvalidOperationException("Adjustment must be nonzero.");
+        if (Quantity + amount < 0) throw new InvalidOperationException($"Insufficient inventory for {Name}.");
+        Quantity += amount;
+    }
 }

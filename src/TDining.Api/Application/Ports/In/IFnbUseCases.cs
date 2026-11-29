@@ -13,6 +13,7 @@ public interface IOrderUseCases
     Task<PaymentResultDto> ProcessPaymentAsync(Guid orderId, ProcessPaymentCommand command, CancellationToken cancellationToken);
     Task<OrderDto> CloseOrderAsync(Guid orderId, CancellationToken cancellationToken);
     Task<IReadOnlyCollection<OrderDto>> ListOrdersAsync(CancellationToken cancellationToken);
+    Task<OrderWorkflowDto?> GetWorkflowAsync(Guid orderId, CancellationToken cancellationToken);
 }
 
 public interface IReservationUseCases

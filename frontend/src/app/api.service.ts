@@ -1,14 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { forkJoin, Observable } from 'rxjs';
+import { catchError, forkJoin, Observable, of, throwError } from 'rxjs';
 import { DailyReport, InventoryItem, MenuItem, Order, Reservation, Table } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api';
-  loadWorkspace(reportDate = this.today()): Observable<{ tables: Table[]; menu: MenuItem[]; inventory: InventoryItem[]; orders: Order[]; reservations: Reservation[]; report: DailyReport }> {
-    return forkJoin({ tables: this.http.get<Table[]>(`${this.baseUrl}/tables`), menu: this.http.get<MenuItem[]>(`${this.baseUrl}/menu`), inventory: this.http.get<InventoryItem[]>(`${this.baseUrl}/inventory`), orders: this.http.get<Order[]>(`${this.baseUrl}/orders`), reservations: this.http.get<Reservation[]>(`${this.baseUrl}/reservations`), report: this.http.get<DailyReport>(`${this.baseUrl}/reports/daily/${reportDate}`) });
+  session?: { staffId: string; username: string; role: string };
+  login(username: string, password: string) { return this.http.post<NonNullable<ApiService['session']>>(`${this.baseUrl}/auth/login`, { username, password }); }
+  currentUser() { return this.http.get<NonNullable<ApiService['session']>>(`${this.baseUrl}/auth/me`); }
+  logout() { return this.http.post<void>(`${this.baseUrl}/auth/logout`, {}); }
+  loadWorkspace(reportDate = this.today()): Observable<{ tables: Table[]; menu: MenuItem[]; inventory: InventoryItem[]; orders: Order[]; reservations: Reservation[]; report: DailyReport | null }> {
+    return forkJoin({ tables: this.http.get<Table[]>(`${this.baseUrl}/tables`), menu: this.http.get<MenuItem[]>(`${this.baseUrl}/menu`), inventory: this.http.get<InventoryItem[]>(`${this.baseUrl}/inventory`), orders: this.http.get<Order[]>(`${this.baseUrl}/orders`), reservations: this.http.get<Reservation[]>(`${this.baseUrl}/reservations`), report: this.http.get<DailyReport>(`${this.baseUrl}/reports/daily/${reportDate}`).pipe(catchError(error => error.status === 403 ? of(null) : throwError(() => error))) });
   }
   today(): string { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
   dailyReport(date: string): Observable<DailyReport> { return this.http.get<DailyReport>(`${this.baseUrl}/reports/daily/${date}`); }

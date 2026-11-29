@@ -8,6 +8,7 @@ public static class TDiningDbSeeder
     public static async Task InitializeAsync(TDiningDbContext dbContext, CancellationToken cancellationToken = default)
     {
         await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        await RestaurantSchemaUpgrade.ApplyAsync(dbContext, cancellationToken);
 
         if (await dbContext.Tables.AnyAsync(cancellationToken))
         {

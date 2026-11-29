@@ -32,4 +32,16 @@ public sealed class Reservation
     public DateTime BookingTimeUtc { get; private set; }
     public ReservationStatus Status { get; private set; }
     public string? Note { get; private set; }
+
+    public void Cancel()
+    {
+        if (Status != ReservationStatus.Confirmed) throw new InvalidOperationException("Only confirmed reservations can be cancelled.");
+        Status = ReservationStatus.Cancelled;
+    }
+
+    public void Seat()
+    {
+        if (Status != ReservationStatus.Confirmed) throw new InvalidOperationException("Only confirmed reservations can be seated.");
+        Status = ReservationStatus.Seated;
+    }
 }

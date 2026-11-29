@@ -40,7 +40,7 @@ public sealed class OrderUseCasesTests
         var useCases = CreateUseCases(tableRepository: new InMemoryTableRepository());
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            useCases.CreateOrderAsync(new CreateOrderCommand("Z9", "Linh", []), CancellationToken.None));
+            useCases.CreateOrderAsync(new CreateOrderCommand("Z9", "Linh", [new CreateOrderLineCommand(Guid.NewGuid(), 1)]), CancellationToken.None));
 
         Assert.Equal("Table 'Z9' was not found.", exception.Message);
     }
